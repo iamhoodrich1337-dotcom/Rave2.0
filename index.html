@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Вдвоём</title>
+<style>
+:root{--bg:#1b1626;--sf:#261f35;--ln:#3a3050;--tx:#f1ebf7;--mut:#a79bbd;--ac:#ff8fa3;--acx:#2a0f16}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+input,button{font:inherit;color:inherit}
+input{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;min-width:0;width:100%}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button,.btn{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:12px 16px;font-weight:600;cursor:pointer;white-space:nowrap}
+button.ghost{background:var(--sf);color:var(--tx);border:1px solid var(--ln)}
+#join{max-width:380px;margin:0 auto;padding:18vh 20px 20px;display:grid;gap:12px}
+#join h1{font:600 2rem/1.1 Georgia,serif;margin:0 0 8px}
+#join p{margin:0 0 8px;color:var(--mut)}
+#app{display:flex;flex-direction:column;height:100%;max-width:960px;margin:0 auto;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px}
+header b{font-family:Georgia,serif;font-weight:600}
+header .sp{flex:1}
+header span{color:var(--mut);font-size:.9rem}
+header button{padding:8px 12px;font-size:.9rem}
+#stage{position:relative;aspect-ratio:16/9;background:#000;width:100%}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+#vid{background:#000}
+#ytw iframe{width:100%;height:100%}
+#empty{display:grid;place-items:center;color:var(--mut);text-align:center;padding:20px;background:var(--sf)}
+#pick{display:grid;place-items:center;gap:10px;text-align:center;padding:20px;background:var(--sf);align-content:center}
+form.row{display:flex;gap:8px;padding:10px 12px}
+#chat{flex:1;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--ln)}
+#msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.m b{color:var(--ac);margin-right:6px}
+.m.sys{color:var(--mut);font-size:.88rem}
+</style>
+</head>
+<body>
+
+<div id="join">
+  <h1>Смотрим вместе</h1>
+  <p>Один код комнаты — одно и то же видео у обоих.</p>
+  <input id="name" placeholder="Твоё имя" autocomplete="nickname">
+  <input id="room" placeholder="Код комнаты (любое слово)" autocapitalize="none">
+  <button id="go">Войти в комнату</button>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <b id="rt"></b><span id="cnt"></span><span class="sp"></span>
+    <button class="ghost" id="copy">Скопировать ссылку</button>
+  </header>
+
+  <div id="stage">
+    <div id="empty">Вставь ссылку на YouTube или видео-файл внизу, либо выбери файл с телефона/компьютера.</div>
+    <div id="ytw" hidden><div id="yt"></div></div>
+    <video id="vid" controls playsinline hidden></video>
+    <div id="pick" hidden>
+      <div id="pickt"></div>
+      <label class="btn">Выбрать этот файл<input type="file" id="file2" accept="video/*" hidden></label>
+    </div>
+  </div>
+
+  <form class="row" id="load">
+    <input id="url" placeholder="Ссылка YouTube или .mp4" inputmode="url" autocapitalize="none">
+    <button>Включить</button>
+    <label class="btn ghost" style="background:var(--sf);color:var(--tx);border:1px solid var(--ln)">Файл<input type="file" id="file" accept="video/*" hidden></label>
+  </form>
+
+  <div id="chat">
+    <div id="msgs"></div>
+    <form class="row" id="cf">
+      <input id="ct" placeholder="Написать в чат" autocomplete="off">
+      <button>Отправить</button>
+    </form>
+  </div>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const $ = s => document.querySelector(s);
+const vid = $("#vid");
+let ws, me, room, kind = null, src = null, yt = null, ytReady = false;
+let lock = false, lockT, last = { t: 0, at: 0, playing: false }, localReady = false;
+
+const params = new URLSearchParams(location.search);
+$("#room").value = params.get("r") || "";
+$("#name").value = localStorage.getItem("name") || "";
+
+function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+function setLock(ms = 1200) { lock = true; clearTimeout(lockT); lockT = setTimeout(() => { lock = false; mark(); }, ms); }
+function mark() { last = { t: curTime(), at: Date.now(), playing: isPlaying() }; }
+
+function addMsg(name, text, sys) {
+  const d = document.createElement("div");
+  d.className = "m" + (sys ? " sys" : "");
+  if (name) { const b = document.createElement("b"); b.textContent = name; d.append(b); }
+  d.append(document.createTextNode(text));
+  const box = $("#msgs"); box.append(d); box.scrollTop = box.scrollHeight;
+}
+
+$("#go").onclick = () => {
+  me = $("#name").value.trim() || "Гость";
+  room = $("#room").value.trim().toLowerCase();
+  if (!room) { $("#room").focus(); return; }
+  localStorage.setItem("name", me);
+  history.replaceState(null, "", "?r=" + encodeURIComponent(room));
+  $("#join").hidden = true; $("#app").hidden = false;
+  $("#rt").textContent = "Комната: " + room;
+  connect();
+};
+
+$("#copy").onclick = async () => {
+  const link = location.origin + "/?r=" + encodeURIComponent(room);
+  try { await navigator.clipboard.writeText(link); $("#copy").textContent = "Скопировано"; }
+  catch { prompt("Ссылка:", link); }
+  setTimeout(() => $("#copy").textContent = "Скопировать ссылку", 2000);
+};
+
+function connect() {
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host);
+  ws.onopen = () => send({ t: "join", room, name: me });
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === "state") applyState(m.state);
+    else if (m.t === "ctl") applyCtl(m);
+    else if (m.t === "chat") addMsg(m.name, m.text);
+    else if (m.t === "sys") addMsg("", m.text, true);
+    else if (m.t === "count") $("#cnt").textContent = "в комнате: " + m.n;
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+
+// ---------- media ----------
+function ytId(u) {
+  const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function show(which) {
+  $("#empty").hidden = which !== "empty";
+  $("#ytw").hidden = which !== "yt";
+  vid.hidden = which !== "vid";
+  $("#pick").hidden = which !== "pick";
+}
+
+$("#load").onsubmit = e => {
+  e.preventDefault();
+  const u = $("#url").value.trim();
+  if (!u) return;
+  const id = ytId(u);
+  send(id ? { t: "load", kind: "yt", src: id } : { t: "load", kind: "url", src: u });
+  $("#url").value = "";
+};
+
+function pickFile(f, announce) {
+  vid.src = URL.createObjectURL(f);
+  localReady = true; kind = "file"; src = f.name;
+  show("vid");
+  if (announce) send({ t: "load", kind: "file", src: f.name });
+  else send({ t: "sync" });
+}
+$("#file").onchange = e => e.target.files[0] && pickFile(e.target.files[0], true);
+$("#file2").onchange = e => e.target.files[0] && pickFile(e.target.files[0], false);
+
+function applyState(s) {
+  if (!s.kind) return;
+  if (s.kind !== kind || s.src !== src) {
+    kind = s.kind; src = s.src;
+    loadMedia(s, () => applyCtl(s));
+  } else applyCtl(s);
+}
+
+function loadMedia(s, done) {
+  setLock(2500);
+  if (s.kind === "yt") {
+    show("yt"); vid.pause();
+    const start = () => {
+      if (yt && ytReady) { yt.loadVideoById(s.src); setTimeout(done, 1000); }
+      else yt = new YT.Player("yt", {
+        videoId: s.src, playerVars: { playsinline: 1 },
+        events: { onReady: () => { ytReady = true; setTimeout(done, 500); }, onStateChange: ytState }
+      });
+    };
+    if (window.YT && YT.Player) start(); else setTimeout(() => loadMedia(s, done), 300);
+  } else if (s.kind === "url") {
+    if (ytReady) yt.pauseVideo();
+    show("vid"); vid.src = s.src;
+    vid.onloadedmetadata = () => { vid.onloadedmetadata = null; done(); };
+  } else if (s.kind === "file") {
+    if (ytReady) yt.pauseVideo();
+    localReady = false;
+    $("#pickt").textContent = "Выбери на своём устройстве тот же файл: " + s.src;
+    show("pick");
+  }
+}
+
+function curTime() {
+  if (kind === "yt") return ytReady ? yt.getCurrentTime() : 0;
+  return vid.currentTime || 0;
+}
+function isPlaying() {
+  if (kind === "yt") return ytReady && yt.getPlayerState() === 1;
+  return !vid.paused;
+}
+
+function applyCtl(c) {
+  if (kind === "file" && !localReady) return;
+  setLock();
+  if (kind === "yt" && ytReady) {
+    if (Math.abs(yt.getCurrentTime() - c.time) > 1) yt.seekTo(c.time, true);
+    c.playing ? yt.playVideo() : yt.pauseVideo();
+  } else if (kind === "url" || kind === "file") {
+    if (Math.abs(vid.currentTime - c.time) > 1) vid.currentTime = c.time;
+    if (c.playing) vid.play().catch(() => addMsg("", "Браузер не дал включить звук/видео — нажми Play", true));
+    else vid.pause();
+  }
+  mark();
+}
+
+function emit() { if (!lock) { send({ t: "ctl", playing: isPlaying(), time: curTime() }); mark(); } }
+
+vid.onplay = vid.onpause = vid.onseeked = emit;
+function ytState(e) { if (e.data === 1 || e.data === 2) emit(); }
+
+// ловим перемотку в YouTube (у него нет события seek)
+setInterval(() => {
+  if (kind !== "yt" || !ytReady || lock) return;
+  const t = curTime(), playing = isPlaying();
+  const exp = last.playing ? last.t + (Date.now() - last.at) / 1000 : last.t;
+  if (Math.abs(t - exp) > 1.5) emit(); else mark();
+}, 1000);
+
+// ---------- chat ----------
+$("#cf").onsubmit = e => {
+  e.preventDefault();
+  const t = $("#ct").value.trim();
+  if (t) send({ t: "chat", text: t });
+  $("#ct").value = "";
+};
+</script>
+</body>
+</html>
