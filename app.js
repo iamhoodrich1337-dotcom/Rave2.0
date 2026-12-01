@@ -89,10 +89,18 @@ function stageSize() {
   const w = Math.min(innerWidth, 1200) - 24, h = Math.max(innerHeight, vv ? vv.height : 0);
   if (w !== lastW || h > baseH) { lastW = w; baseH = h; $("#roomv").style.setProperty("--stage", Math.round(Math.min(w * 9 / 16, baseH * 0.4)) + "px"); }
 }
-if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+if (vv) { vv.addEventListener("resize", () => { fit(); if (rv.classList.contains("typing")) toBottom(); }); vv.addEventListener("scroll", fit); }
 addEventListener("resize", () => { fit(); stageSize(); });
-$("#ct").addEventListener("focus", () => { rv.classList.add("typing"); setTimeout(() => { scrollTo(0, 0); fit(); box.scrollTop = box.scrollHeight; }, 300); });
-$("#ct").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("#ct")) rv.classList.remove("typing"); }, 150));
+const ct = $("#ct");
+ct.contentEditable = "plaintext-only"; if (ct.contentEditable !== "plaintext-only") ct.contentEditable = "true";
+const ctText = () => ct.textContent.replace(/\s+/g, " ").trim().slice(0, 1000);
+const toBottom = () => { box.scrollTop = box.scrollHeight; };
+ct.addEventListener("paste", e => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text").replace(/\s+/g, " ")); });
+ct.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("#cf .send").click(); } });
+ct.addEventListener("beforeinput", e => { if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") { e.preventDefault(); $("#cf .send").click(); } });
+ct.addEventListener("input", () => { if (!ct.textContent) ct.innerHTML = ""; });
+ct.addEventListener("focus", () => { rv.classList.add("typing"); [50, 300, 600].forEach(ms => setTimeout(() => { scrollTo(0, 0); fit(); toBottom(); }, ms)); });
+ct.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ct) rv.classList.remove("typing"); }, 150));
 $("#cf .send").addEventListener("mousedown", e => e.preventDefault());
 
 /* ---------- соединение ---------- */
@@ -154,7 +162,7 @@ function addChat(m, quiet) {
 function renderHistory(list) { box.innerHTML = ""; msgs.clear(); els.clear(); list.forEach(m => addChat(m, true)); emptyState(); box.scrollTop = box.scrollHeight; }
 function setReply(id) {
   const m = msgs.get(+id); if (!m) return; replyTo = m; const r = $("#rtxt"); r.textContent = "";
-  const b = document.createElement("b"); b.textContent = m.name + ": "; r.append(b, document.createTextNode(m.text || "Фото")); $("#rbar").hidden = false; $("#ct").focus();
+  const b = document.createElement("b"); b.textContent = m.name + ": "; r.append(b, document.createTextNode(m.text || "Фото")); $("#rbar").hidden = false; ct.focus();
 }
 $("#rx").onclick = () => { replyTo = null; $("#rbar").hidden = true; };
 box.addEventListener("click", e => { const q = e.target.closest(".rq"); if (!q) return; const el = els.get(+q.dataset.rid); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); } });
@@ -164,9 +172,9 @@ box.addEventListener("touchmove", e => { if (!sw) return; const dx = e.touches[0
 box.addEventListener("touchend", () => { if (!sw) return; sw.style.transition = ""; sw.style.transform = ""; if (sdx >= 50) setReply(sw.closest(".m").dataset.id); sw = null; });
 $("#viewer").onclick = () => $("#viewer").hidden = true;
 $("#cf").onsubmit = e => {
-  e.preventDefault(); const t = $("#ct").value.trim(); if (!t) return;
+  e.preventDefault(); const t = ctText(); if (!t) return;
   if (!send({ t: "chat", text: t, replyTo: replyTo ? replyTo.id : null })) return toast("Нет связи, сообщение не отправлено");
-  $("#ct").value = ""; replyTo = null; $("#rbar").hidden = true; $("#ct").focus();
+  ct.textContent = ""; replyTo = null; $("#rbar").hidden = true; ct.focus();
 };
 $("#img").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (!f.type.startsWith("image/")) return toast("Это не картинка"); sendImg(f); };
 function sendImg(file) {
