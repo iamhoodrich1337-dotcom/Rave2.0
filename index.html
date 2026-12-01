@@ -1,335 +1,84 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Вдвоём</title>
-<style>
-:root{--bg:#1b1626;--sf:#261f35;--sf2:#32284a;--ln:#3a3050;--tx:#f1ebf7;--mut:#a79bbd;--ac:#ff8fa3;--acx:#2a0f16;--me:#4a2e57;--vvh:100%}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-[hidden]{display:none!important}
-input,button{font:inherit;color:inherit}
-input{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;min-width:0;width:100%}
-input:focus-visible,button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-button,.btn{background:var(--ac);color:var(--acx);border:0;border-radius:10px;padding:12px 16px;font-weight:600;cursor:pointer;white-space:nowrap}
-.ghost{background:var(--sf)!important;color:var(--tx)!important;border:1px solid var(--ln)!important}
-#join{max-width:380px;margin:0 auto;padding:18vh 20px 20px;display:grid;gap:12px}
-#join h1{font:600 2rem/1.1 Georgia,serif;margin:0 0 8px}
-#join p{margin:0 0 8px;color:var(--mut)}
-#app{position:fixed;left:0;right:0;top:0;height:100%;max-width:960px;margin:0 auto;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-header{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top))}
-header b{font:600 1.1rem Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-header span{color:var(--mut);font-size:.85rem;white-space:nowrap}
-header .sp{flex:1}
-header button{padding:8px 12px;font-size:.9rem}
-#stage{position:relative;flex:none;width:100%;aspect-ratio:16/9;max-height:50%;background:#000}
-.typing #stage{max-height:42%}
-.typing header,.typing #load{display:none}
-#stage>*{position:absolute;inset:0;width:100%;height:100%;border:0}
-#ytw iframe{width:100%;height:100%}
-#empty,#pick{display:grid;place-items:center;align-content:center;gap:10px;color:var(--mut);text-align:center;padding:20px;background:var(--sf)}
-#tap{border-radius:0;background:rgba(0,0,0,.6);color:#fff;font-size:1.1rem}
-form.row{flex:none;display:flex;gap:8px;padding:8px 12px}
-#msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--ln);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
-.m{display:flex}
-.m.me{justify-content:flex-end}
-.bub{max-width:82%;padding:7px 11px;border-radius:14px;background:var(--sf2);touch-action:pan-y;word-break:break-word;transition:transform .15s}
-.me .bub{background:var(--me);border-bottom-right-radius:4px}
-.them .bub{border-bottom-left-radius:4px}
-.nm{font-size:.8rem;font-weight:700}
-.rq{border-left:3px solid;padding:2px 8px;margin:3px 0 4px;background:rgba(255,255,255,.07);border-radius:6px;font-size:.85rem;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.rq b{margin-right:6px}
-.m.sys{justify-content:center;color:var(--mut);font-size:.82rem;padding:2px 0}
-.flash .bub{outline:2px solid var(--ac)}
-#rbar{flex:none;display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--ln);background:var(--sf)}
-#rtxt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.9rem;color:var(--mut)}
-#rbar button{padding:4px 10px}
-</style>
+<meta name="theme-color" content="#FBF6EF">
+<title>Вдвоём — смотрим вместе</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<div id="toast" role="status" aria-live="polite"></div>
 
-<div id="join">
-  <h1>Смотрим вместе</h1>
-  <p>Один код комнаты — одно и то же видео у обоих.</p>
-  <input id="name" placeholder="Твоё имя" autocomplete="nickname">
-  <input id="room" placeholder="Код комнаты (любое слово)" autocapitalize="none">
-  <button id="go">Войти в комнату</button>
-</div>
-
-<div id="app" hidden>
-  <header>
-    <b id="rt"></b><span id="cnt"></span><span class="sp"></span>
-    <button class="ghost" id="copy">Ссылка</button>
-    <button class="ghost" id="stop" hidden>✕ Видео</button>
+<main id="home" class="screen">
+  <header class="bar">
+    <div class="logo"><span id="logoCat"></span>Вдвоём</div>
+    <button class="icon" id="th1" data-i="moon" aria-label="Сменить тему"></button>
   </header>
+  <section class="hero">
+    <div class="heroCat" id="heroCat"></div>
+    <h1>Смотрите вместе, даже когда вы далеко</h1>
+    <p>Одна комната, одно видео, чат и котики. Отправьте близкому код, и вы уже рядом.</p>
+  </section>
+  <section class="card form">
+    <label>Твоё имя<input id="name" maxlength="30" autocomplete="nickname" placeholder="Как тебя зовут?"></label>
+    <div><div class="lbl">Твой котик</div><div id="avs" class="avs"></div></div>
+    <label>Код комнаты<input id="room" maxlength="40" autocapitalize="none" autocomplete="off" placeholder="например, плед-42"></label>
+    <div id="err" class="err" role="alert"></div>
+    <div class="btns"><button class="btn primary" id="create">Создать комнату</button><button class="btn" id="join">Войти по коду</button></div>
+  </section>
+  <section class="feats" id="feats"></section>
+</main>
 
-  <div id="stage">
-    <div id="empty">Вставь ссылку на YouTube или видео внизу, либо выбери файл.</div>
-    <div id="ytw" hidden><div id="yt"></div></div>
-    <video id="vid" controls playsinline preload="auto" hidden></video>
-    <div id="pick" hidden>
-      <div id="pickt"></div>
-      <label class="btn">Выбрать этот файл<input type="file" id="file2" accept="video/*" hidden></label>
-    </div>
-    <button id="tap" hidden>▶ Нажми, чтобы смотреть вместе</button>
+<main id="roomv" class="screen" hidden>
+  <div class="top">
+    <button class="icon" id="back" data-i="back" aria-label="Выйти из комнаты"></button>
+    <div class="ttl"><b id="rt"></b><button class="code" id="copy" aria-label="Скопировать код"><span id="rc"></span><i data-i="link"></i></button></div>
+    <div class="stack" id="stack"></div>
+    <button class="icon" id="share" data-i="share" aria-label="Поделиться ссылкой"></button>
+    <button class="icon" id="th2" data-i="moon" aria-label="Сменить тему"></button>
   </div>
+  <div class="main">
+    <section class="left">
+      <div class="stage" id="stage">
+        <div id="empty" class="ov"><span id="emptyCat"></span><b>Тут пока пусто</b><small>Вставьте ссылку на YouTube или выберите файл</small></div>
+        <div id="ytw" hidden><div id="yt"></div></div>
+        <video id="vid" playsinline preload="auto" hidden></video>
+        <div id="pick" class="ov" hidden><span id="pickCat"></span><b id="pickt"></b><label class="btn primary">Выбрать этот файл<input type="file" id="file2" accept="video/*" hidden></label></div>
+        <button id="tap" hidden>Нажмите, чтобы смотреть вместе</button>
+        <div id="ctl" hidden>
+          <button class="icon sm" id="cplay" data-i="play" aria-label="Играть или пауза"></button>
+          <input type="range" id="cseek" min="0" max="1000" value="0" aria-label="Перемотка">
+          <span id="ctime">0:00</span>
+          <button class="icon sm" id="cfull" data-i="full" aria-label="На весь экран"></button>
+        </div>
+        <span id="sync" class="sync" data-s="sync"><i></i><em>Подключаемся…</em></span>
+        <div id="conn" class="ov"><span id="connCat"></span><b>Заходим в комнату…</b><div class="dots"><i></i><i></i><i></i></div></div>
+      </div>
+      <form class="loadbar" id="load">
+        <input id="url" placeholder="Ссылка YouTube или .mp4" inputmode="url" autocapitalize="none" aria-label="Ссылка на видео">
+        <button class="btn primary">Включить</button>
+        <label class="btn">Файл<input type="file" id="file" accept="video/*" hidden></label>
+        <button type="button" class="btn" id="stop" hidden>Закрыть</button>
+      </form>
+    </section>
+    <section class="right">
+      <div class="members" id="members"></div>
+      <div id="msgs" class="msgs"></div>
+      <div id="rbar" class="rbar" hidden><div id="rtxt"></div><button type="button" class="icon sm" id="rx" data-i="close" aria-label="Отменить ответ"></button></div>
+      <form id="cf" class="comp">
+        <label class="icon" aria-label="Отправить фото" data-i="img"><input type="file" id="img" accept="image/*" hidden></label>
+        <input id="ct" placeholder="Написать сообщение" autocomplete="off" enterkeyhint="send" maxlength="1000" aria-label="Сообщение">
+        <button class="send" data-i="send" aria-label="Отправить"></button>
+      </form>
+    </section>
+  </div>
+</main>
 
-  <form class="row" id="load">
-    <input id="url" placeholder="Ссылка YouTube или .mp4" inputmode="url" autocapitalize="none">
-    <button>Включить</button>
-    <label class="btn ghost">Файл<input type="file" id="file" accept="video/*" hidden></label>
-  </form>
-
-  <div id="msgs"></div>
-  <div id="rbar" hidden><div id="rtxt"></div><button type="button" class="ghost" id="rx">✕</button></div>
-  <form class="row" id="cf">
-    <input id="ct" placeholder="Написать в чат" autocomplete="off" enterkeyhint="send">
-    <button>Отправить</button>
-  </form>
-</div>
-
+<div id="viewer" hidden><img alt="Фото из чата"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script>
-const $ = s => document.querySelector(s);
-const vid = $("#vid"), app = $("#app"), box = $("#msgs");
-const PAL = ["#ff8fa3","#7dd3fc","#86efac","#fcd34d","#c4b5fd","#fdba74","#5eead4","#f0abfc"];
-const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-let cid = store.get("cid"); if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set("cid", cid); }
-
-let ws = null, me = "", room = "", online = false, count = 1, lastRx = 0;
-let kind = null, src = null, yt = null, ytReady = false, ytWanted = null, ytLoaded = null, localReady = false;
-let lock = false, lockT = 0, emitAt = 0, lastSample = null;
-let target = { kind: null, src: null, playing: false, time: 0, at: 0 };
-let replyTo = null; const msgs = new Map(), els = new Map();
-
-const params = new URLSearchParams(location.search);
-$("#room").value = params.get("r") || "";
-$("#name").value = store.get("name") || "";
-
-/* ---------- экран с клавиатурой ---------- */
-const vv = window.visualViewport;
-function fit() {
-  const h = vv ? vv.height : innerHeight;
-  app.style.height = h + "px"; app.style.top = (vv ? vv.offsetTop : 0) + "px";
-}
-if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
-addEventListener("resize", fit); fit();
-$("#ct").addEventListener("focus", () => { app.classList.add("typing"); setTimeout(() => { scrollTo(0, 0); fit(); box.scrollTop = box.scrollHeight; }, 300); });
-$("#ct").addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== $("#ct")) app.classList.remove("typing"); }, 150));
-$("#cf button").addEventListener("mousedown", e => e.preventDefault());
-
-/* ---------- вход и соединение ---------- */
-$("#go").onclick = () => {
-  me = $("#name").value.trim() || "Гость";
-  room = $("#room").value.trim().toLowerCase();
-  if (!room) return $("#room").focus();
-  store.set("name", me);
-  history.replaceState(null, "", "?r=" + encodeURIComponent(room));
-  $("#join").hidden = true; app.hidden = false; fit();
-  $("#rt").textContent = room;
-  connect();
-};
-$("#copy").onclick = async () => {
-  const link = location.origin + "/?r=" + encodeURIComponent(room);
-  try { await navigator.clipboard.writeText(link); $("#copy").textContent = "Готово"; } catch { prompt("Ссылка:", link); }
-  setTimeout(() => $("#copy").textContent = "Ссылка", 1800);
-};
-$("#stop").onclick = () => send({ t: "load", kind: null });
-
-function send(o) { if (ws && ws.readyState === 1) { ws.send(JSON.stringify(o)); return true; } return false; }
-function setStatus() { $("#cnt").textContent = online ? "в сети: " + count : "нет связи…"; }
-
-function connect() {
-  const sock = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host);
-  ws = sock;
-  sock.onopen = () => { lastRx = Date.now(); online = true; setStatus(); send({ t: "join", room, name: me, cid }); };
-  sock.onmessage = e => { lastRx = Date.now(); handle(JSON.parse(e.data)); };
-  sock.onclose = () => { if (ws !== sock) return; online = false; setStatus(); setTimeout(connect, 1500); };
-}
-function reconnect() {
-  if (ws) { ws.onclose = null; ws.onmessage = null; try { ws.close(); } catch {} }
-  online = false; setStatus(); connect();
-}
-setInterval(() => {
-  if (!ws || app.hidden) return;
-  if (ws.readyState === 1) { if (Date.now() - lastRx > 35000) reconnect(); else send({ t: "ping" }); }
-  else if (ws.readyState === 3) reconnect();
-}, 10000);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden || app.hidden) return;
-  if (!ws || ws.readyState !== 1 || Date.now() - lastRx > 20000) reconnect(); else send({ t: "sync" });
-});
-addEventListener("online", () => !app.hidden && reconnect());
-
-function handle(m) {
-  if (m.t === "history") renderHistory(m.msgs);
-  else if (m.t === "state") onState(m.state);
-  else if (m.t === "ctl") { target = { ...target, playing: m.playing, time: m.time, at: Date.now() }; applyTarget(); }
-  else if (m.t === "chat") addChat(m);
-  else if (m.t === "sys") addSys(m.text);
-  else if (m.t === "count") { count = m.n; setStatus(); }
-}
-
-/* ---------- чат ---------- */
-const nearBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 120;
-function addSys(text) {
-  const near = nearBottom(), d = document.createElement("div");
-  d.className = "m sys"; d.textContent = text; box.append(d);
-  if (near) box.scrollTop = box.scrollHeight;
-}
-function addChat(m, quiet) {
-  const near = nearBottom(), mine = m.cid === cid;
-  const d = document.createElement("div"); d.className = "m " + (mine ? "me" : "them"); d.dataset.id = m.id;
-  const b = document.createElement("div"); b.className = "bub";
-  if (!mine) { const n = document.createElement("div"); n.className = "nm"; n.style.color = PAL[m.color % 8]; n.textContent = m.name; b.append(n); }
-  if (m.reply) {
-    const q = document.createElement("div"); q.className = "rq"; q.dataset.rid = m.reply.id; q.style.borderLeftColor = PAL[m.reply.color % 8];
-    const qn = document.createElement("b"); qn.style.color = PAL[m.reply.color % 8]; qn.textContent = m.reply.name;
-    q.append(qn, document.createTextNode(m.reply.text)); b.append(q);
-  }
-  const t = document.createElement("div"); t.textContent = m.text; b.append(t);
-  d.append(b); box.append(d); msgs.set(m.id, m); els.set(m.id, d);
-  if (!quiet && (near || mine)) box.scrollTop = box.scrollHeight;
-}
-function renderHistory(list) {
-  box.innerHTML = ""; msgs.clear(); els.clear();
-  list.forEach(m => addChat(m, true)); box.scrollTop = box.scrollHeight;
-}
-function setReply(id) {
-  const m = msgs.get(+id); if (!m) return;
-  replyTo = m; const r = $("#rtxt"); r.textContent = "";
-  const b = document.createElement("b"); b.textContent = m.name; b.style.color = PAL[m.color % 8];
-  r.append(b, document.createTextNode(" " + m.text)); $("#rbar").hidden = false; $("#ct").focus();
-}
-$("#rx").onclick = () => { replyTo = null; $("#rbar").hidden = true; };
-box.addEventListener("click", e => {
-  const q = e.target.closest(".rq");
-  if (q) { const el = els.get(+q.dataset.rid); if (el) { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); } return; }
-  const m = e.target.closest(".m:not(.sys)"); if (m) setReply(m.dataset.id);
-});
-let sw = null, sx = 0, sy = 0, sdx = 0;
-box.addEventListener("touchstart", e => { sw = e.target.closest(".bub"); if (!sw) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; sdx = 0; sw.style.transition = "none"; }, { passive: true });
-box.addEventListener("touchmove", e => {
-  if (!sw) return; const dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
-  if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) { sw.style.transform = ""; sw = null; return; }
-  sdx = Math.max(0, Math.min(dx, 70)); sw.style.transform = "translateX(" + sdx + "px)";
-}, { passive: true });
-box.addEventListener("touchend", () => { if (!sw) return; sw.style.transition = ""; sw.style.transform = ""; if (sdx >= 50) setReply(sw.closest(".m").dataset.id); sw = null; });
-
-$("#cf").onsubmit = e => {
-  e.preventDefault();
-  const t = $("#ct").value.trim(); if (!t) return;
-  if (!send({ t: "chat", text: t, replyTo: replyTo ? replyTo.id : null })) return addSys("Нет связи — сообщение не отправлено");
-  $("#ct").value = ""; replyTo = null; $("#rbar").hidden = true; $("#ct").focus();
-};
-
-/* ---------- видео ---------- */
-const expected = () => target.time + (target.playing ? (Date.now() - target.at) / 1000 : 0);
-function setLock(ms = 900) { lock = true; clearTimeout(lockT); lockT = setTimeout(() => lock = false, ms); }
-function show(w) {
-  $("#empty").hidden = w !== "empty"; $("#ytw").hidden = w !== "yt"; vid.hidden = w !== "vid";
-  $("#pick").hidden = w !== "pick"; $("#tap").hidden = true; $("#stop").hidden = w === "empty";
-}
-const ytId = u => { const m = u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : null; };
-
-$("#load").onsubmit = e => {
-  e.preventDefault();
-  const u = $("#url").value.trim(); if (!u) return;
-  const id = ytId(u);
-  send(id ? { t: "load", kind: "yt", src: id } : { t: "load", kind: "url", src: u });
-  $("#url").value = "";
-};
-function pickFile(f, announce) {
-  vid.src = URL.createObjectURL(f); localReady = true; kind = "file"; src = f.name;
-  if (ytReady) yt.pauseVideo();
-  show("vid");
-  if (announce) send({ t: "load", kind: "file", src: f.name }); else applyTarget();
-}
-$("#file").onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0], true); e.target.value = ""; };
-$("#file2").onchange = e => { if (e.target.files[0]) pickFile(e.target.files[0], false); e.target.value = ""; };
-vid.addEventListener("error", () => addSys("Это видео не открывается на устройстве. Лучше всего подходит MP4 (H.264)."));
-vid.addEventListener("playing", () => $("#tap").hidden = true);
-$("#tap").onclick = () => { $("#tap").hidden = true; applyTarget(); };
-
-function onState(s) {
-  target = { kind: s.kind, src: s.src, playing: s.playing, time: s.time, at: Date.now() };
-  if (!s.kind) { if (kind) { kind = src = null; if (ytReady) yt.pauseVideo(); vid.pause(); show("empty"); } return; }
-  if (s.kind !== kind || s.src !== src) { kind = s.kind; src = s.src; startMedia(); } else applyTarget();
-}
-function startMedia() {
-  if (kind === "yt") { vid.pause(); loadYT(src); return; }
-  if (ytReady) yt.pauseVideo();
-  if (kind === "url") { localReady = true; show("vid"); vid.src = src; applyTarget(); }
-  else { localReady = false; vid.pause(); $("#pickt").textContent = "Выбери на своём устройстве тот же файл: " + src; show("pick"); }
-}
-function loadYT(id) {
-  ytWanted = id; show("yt");
-  if (!(window.YT && YT.Player)) return void setTimeout(() => loadYT(ytWanted), 300);
-  if (!yt) {
-    ytLoaded = id;
-    yt = new YT.Player("yt", { videoId: id, playerVars: { playsinline: 1, start: Math.floor(Math.max(0, expected())) },
-      events: { onReady: () => { ytReady = true; pushYT(); }, onStateChange: ytState } });
-  } else if (ytReady) pushYT();
-}
-function pushYT() {
-  if (ytLoaded !== ytWanted) { ytLoaded = ytWanted; setLock(2500); yt.loadVideoById({ videoId: ytWanted, startSeconds: Math.max(0, expected()) }); setTimeout(applyTarget, 1200); }
-  else applyTarget();
-}
-function whenReady(fn) { if (vid.readyState >= 1) fn(); else vid.addEventListener("loadedmetadata", fn, { once: true }); }
-
-function applyTarget() {
-  if (!target.kind) return;
-  const t = expected();
-  if (kind === "yt") {
-    if (!ytReady) return;
-    setLock();
-    if (Math.abs(yt.getCurrentTime() - t) > 1) yt.seekTo(t, true);
-    target.playing ? yt.playVideo() : yt.pauseVideo();
-  } else if ((kind === "url" || kind === "file") && localReady) {
-    whenReady(() => {
-      setLock(); const t2 = expected();
-      if (Math.abs(vid.currentTime - t2) > 1) vid.currentTime = t2;
-      if (target.playing) vid.play().catch(() => $("#tap").hidden = false); else vid.pause();
-    });
-  }
-}
-function emit(playing, time) {
-  target = { ...target, playing, time, at: Date.now() }; emitAt = Date.now();
-  send({ t: "ctl", playing, time });
-}
-function vidEv(ev) {
-  if (lock || (kind !== "url" && kind !== "file")) return;
-  const t = vid.currentTime, playing = !vid.paused, ex = expected();
-  if (ev !== "seeked") {
-    if (playing === target.playing) { if (playing && Math.abs(t - ex) > 1.5) { setLock(); vid.currentTime = ex; } return; }
-    emit(playing, t);
-  } else if (Math.abs(t - ex) > 1.5) emit(playing, t);
-}
-["play", "pause", "seeked"].forEach(n => vid.addEventListener(n, () => vidEv(n)));
-function ytState(e) {
-  if (lock || kind !== "yt" || (e.data !== 1 && e.data !== 2)) return;
-  const playing = e.data === 1, t = yt.getCurrentTime();
-  if (playing === target.playing) { const ex = expected(); if (playing && Math.abs(t - ex) > 1.5) { setLock(); yt.seekTo(ex, true); } return; }
-  emit(playing, t);
-}
-// у YouTube нет события перемотки — ловим скачок времени
-setInterval(() => {
-  if (kind !== "yt" || !ytReady || lock) { lastSample = null; return; }
-  const st = yt.getPlayerState(), t = yt.getCurrentTime(), n = Date.now();
-  if ((st === 1 || st === 2) && lastSample) {
-    const ex = lastSample.t + (lastSample.st === 1 ? (n - lastSample.at) / 1000 : 0);
-    if (Math.abs(t - ex) > 1.5) emit(st === 1, t);
-  }
-  lastSample = (st === 1 || st === 2) ? { t, st, at: n } : null;
-}, 1000);
-// мягкая подстройка, если кто-то отстал
-setInterval(() => {
-  if (!target.kind || lock || !target.playing || Date.now() - emitAt < 3000) return;
-  const ex = expected();
-  if (kind === "yt" && ytReady && yt.getPlayerState() === 1 && Math.abs(yt.getCurrentTime() - ex) > 3) { setLock(); yt.seekTo(ex, true); }
-  else if ((kind === "url" || kind === "file") && localReady && !vid.paused && Math.abs(vid.currentTime - ex) > 3) { setLock(); vid.currentTime = ex; }
-}, 4000);
-</script>
+<script src="/app.js"></script>
 </body>
 </html>
