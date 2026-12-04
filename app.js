@@ -81,25 +81,33 @@ $("#share").onclick = async () => {
   else { try { await navigator.clipboard.writeText(url); toast("Ссылка скопирована"); } catch { prompt("Ссылка:", url); } }
 };
 
-/* ---------- размеры (плеер не сужается при клавиатуре) ---------- */
+/* ---------- размеры и клавиатура ---------- */
 const vv = window.visualViewport, rv = $("#roomv");
-let baseH = 0, lastW = 0;
-function fit() { const h = vv ? vv.height : innerHeight; rv.style.height = h + "px"; rv.style.top = (vv ? vv.offsetTop : 0) + "px"; }
+let baseH = 0, lastW = 0, lastFit = "", fitQ = 0;
+function fitNow() {
+  fitQ = 0;
+  const h = Math.round(vv ? vv.height : innerHeight), top = Math.round(vv ? vv.offsetTop : 0), k = h + "/" + top;
+  if (k === lastFit) return; lastFit = k;
+  rv.style.height = h + "px"; rv.style.top = top + "px";
+  rv.style.setProperty("--stage-t", Math.round(Math.max(90, Math.min(h * 0.3, (innerWidth - 24) * 9 / 16))) + "px");
+  if (rv.classList.contains("typing")) toBottom();
+}
+const fit = () => { if (!fitQ) fitQ = requestAnimationFrame(fitNow); };
 function stageSize() {
   const w = Math.min(innerWidth, 1200) - 24, h = Math.max(innerHeight, vv ? vv.height : 0);
-  if (w !== lastW || h > baseH) { lastW = w; baseH = h; $("#roomv").style.setProperty("--stage", Math.round(Math.min(w * 9 / 16, baseH * 0.4)) + "px"); }
+  if (w !== lastW || h > baseH) { lastW = w; baseH = h; rv.style.setProperty("--stage", Math.round(Math.min(w * 9 / 16, baseH * 0.4)) + "px"); }
 }
-if (vv) { vv.addEventListener("resize", () => { fit(); if (rv.classList.contains("typing")) toBottom(); }); vv.addEventListener("scroll", fit); }
+if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
 addEventListener("resize", () => { fit(); stageSize(); });
 const ct = $("#ct");
-ct.contentEditable = "plaintext-only"; if (ct.contentEditable !== "plaintext-only") ct.contentEditable = "true";
-const ctText = () => ct.textContent.replace(/\s+/g, " ").trim().slice(0, 1000);
+const ctText = () => ct.value.replace(/\s+/g, " ").trim().slice(0, 1000);
 const toBottom = () => { box.scrollTop = box.scrollHeight; };
-ct.addEventListener("paste", e => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text").replace(/\s+/g, " ")); });
-ct.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("#cf .send").click(); } });
+const canFS = window.CSS && CSS.supports && CSS.supports("field-sizing", "content");
+const grow = () => { if (canFS) return; ct.style.height = "auto"; ct.style.height = Math.min(ct.scrollHeight, 96) + "px"; };
+ct.addEventListener("input", grow);
+ct.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("#cf .send").click(); } });
 ct.addEventListener("beforeinput", e => { if (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak") { e.preventDefault(); $("#cf .send").click(); } });
-ct.addEventListener("input", () => { if (!ct.textContent) ct.innerHTML = ""; });
-ct.addEventListener("focus", () => { rv.classList.add("typing"); [50, 300, 600].forEach(ms => setTimeout(() => { scrollTo(0, 0); fit(); toBottom(); }, ms)); });
+ct.addEventListener("focus", () => { rv.classList.add("typing"); fit(); setTimeout(toBottom, 120); setTimeout(toBottom, 380); });
 ct.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== ct) rv.classList.remove("typing"); }, 150));
 $("#cf .send").addEventListener("mousedown", e => e.preventDefault());
 
@@ -174,7 +182,7 @@ $("#viewer").onclick = () => $("#viewer").hidden = true;
 $("#cf").onsubmit = e => {
   e.preventDefault(); const t = ctText(); if (!t) return;
   if (!send({ t: "chat", text: t, replyTo: replyTo ? replyTo.id : null })) return toast("Нет связи, сообщение не отправлено");
-  ct.textContent = ""; replyTo = null; $("#rbar").hidden = true; ct.focus();
+  ct.value = ""; grow(); replyTo = null; $("#rbar").hidden = true; ct.focus({ preventScroll: true });
 };
 $("#img").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; if (!f.type.startsWith("image/")) return toast("Это не картинка"); sendImg(f); };
 function sendImg(file) {

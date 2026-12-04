@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#FBF6EF">
 <title>Вдвоём — смотрим вместе</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,7 +70,7 @@
       <div id="rbar" class="rbar" hidden><div id="rtxt"></div><button type="button" class="icon sm" id="rx" data-i="close" aria-label="Отменить ответ"></button></div>
       <form id="cf" class="comp">
         <label class="icon" aria-label="Отправить фото" data-i="img"><input type="file" id="img" accept="image/*" hidden></label>
-        <div id="ct" class="ct" role="textbox" aria-label="Сообщение" aria-multiline="false" data-ph="Написать сообщение" enterkeyhint="send" autocapitalize="sentences"></div>
+        <textarea id="ct" class="ct" name="chat-msg" rows="1" maxlength="1000" placeholder="Написать сообщение" aria-label="Сообщение" enterkeyhint="send" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" data-lpignore="true" data-1p-ignore data-form-type="other"></textarea>
         <button class="send" data-i="send" aria-label="Отправить"></button>
       </form>
     </section>
